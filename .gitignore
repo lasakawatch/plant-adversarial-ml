@@ -1,0 +1,40 @@
+# Python / cache
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# Data and model artifacts
+data/
+models/
+*.keras
+*.h5
+*.tflite
+*.pt
+*.pth
+*.onnx
+*.ckpt
+
+# Large/generated experiment outputs
+outputs/
+!results/
+!results/**
+*.log
+*.zip
+*.rar
+*.7z
+
+# LaTeX generated files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,343 @@
+\documentclass[metlit,article,accept,pdftex,moreauthors]{Definitions/mdpi}
+
+\usepackage[indonesian]{babel}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{float}
+\graphicspath{{outputs/figures/}{figures/}}
+
+\firstpage{1}
+\makeatletter
+\setcounter{page}{\@firstpage}
+\makeatother
+\pubvolume{1}
+\issuenum{1}
+\articlenumber{0}
+\pubyear{2026}
+\copyrightyear{2026}
+\datereceived{2026-05-12}
+\daterevised{ }
+\dateaccepted{ }
+\datepublished{ }
+\hreflink{https://doi.org/}
+
+\Title{Analisis Kerentanan Model Machine Learning terhadap Serangan Adversarial pada Sistem Diagnosis Penyakit Tanaman}
+\TitleCitation{Kerentanan Model ML pada Sistem Diagnosis Penyakit Tanaman}
+
+\Author{Naufal Saifullah Yusuf$^{1}$, Aries Saifudin, S.T., M.Kom.$^{2}$}
+\AuthorNames{Naufal Saifullah Yusuf, Aries Saifudin}
+\AuthorCitation{Yusuf, N.S.; Saifudin, A.}
+
+\address{%
+$^{1}$ \quad Program Studi S1 Teknologi Informasi, Fakultas Informatika, Telkom University, Bandung, Indonesia\\
+$^{2}$ \quad Program Studi S1 Teknologi Informasi, Fakultas Informatika, Telkom University, Bandung, Indonesia\\
+}
+
+\corres{Correspondence: naufal@student.telkomuniversity.ac.id}
+
+\begin{document}
+
+\begin{abstract}
+Pemanfaatan \textit{deep learning} untuk diagnosis penyakit tanaman sudah banyak menunjukkan hasil yang baik pada citra daun normal. Namun, performa tinggi pada data bersih belum otomatis menjamin bahwa model aman ketika menerima masukan yang sengaja dimanipulasi. Penelitian ini menganalisis kerentanan MobileNetV2 berbasis \textit{transfer learning} terhadap serangan \textit{adversarial} pada sistem diagnosis penyakit tanaman. Dataset yang digunakan adalah PlantVillage penuh, yaitu 54.305 citra daun dari 38 kelas setelah kelas \textit{Background without leaves} dikeluarkan. Data dibagi secara \textit{stratified} menjadi 38.013 citra latih, 8.146 citra validasi, dan 8.146 citra uji. Model dilatih dengan skema \textit{fine-tuning} dan dievaluasi menggunakan FGSM serta PGD pada epsilon $1/255$, $2/255$, $4/255$, dan $8/255$. Hasil menunjukkan bahwa MobileNetV2 mencapai akurasi bersih 96,35\% dan macro-F1 95,62\%. Setelah diserang, akurasi adversarial turun menjadi sekitar 49,95--50,85\% pada FGSM dan 46,56--46,64\% pada PGD. Eksperimen tambahan dengan FGSM \textit{adversarial training} tetap mempertahankan akurasi bersih 96,32\%, tetapi belum meningkatkan ketahanan terhadap PGD. Temuan ini menegaskan bahwa evaluasi sistem diagnosis tanaman tidak cukup hanya memakai akurasi data bersih; pengujian robustness terhadap gangguan kecil perlu menjadi bagian dari validasi model.
+\end{abstract}
+
+\keyword{penyakit tanaman; PlantVillage; adversarial attack; FGSM; PGD; CNN; transfer learning}
+
+\section{BAB I. Pendahuluan}
+
+Sektor pertanian sangat bergantung pada kemampuan mendeteksi penyakit tanaman secara cepat. Pada banyak kasus, gejala awal penyakit tampak melalui perubahan warna, bercak, atau tekstur daun. Pemeriksaan manual oleh pakar tetap penting, tetapi tidak selalu mudah dilakukan, terutama pada wilayah dengan keterbatasan akses penyuluh pertanian. Karena itu, sistem diagnosis berbasis citra daun menjadi salah satu arah riset yang cukup relevan dalam pertanian presisi.
+
+Model berbasis \textit{Convolutional Neural Network} (CNN) telah banyak digunakan untuk mengenali penyakit tanaman dari citra daun. Studi awal PlantVillage menunjukkan bahwa model \textit{deep learning} mampu mencapai performa tinggi pada data yang terkontrol \cite{mohanty2016}. Perkembangan berikutnya memperlihatkan bahwa \textit{transfer learning} dapat membantu model belajar lebih cepat karena memanfaatkan fitur visual dari model pralatih \cite{shafik2024}. Meskipun demikian, keberhasilan pada data bersih tidak selalu menggambarkan kondisi keamanan model. Dalam praktiknya, citra masukan dapat mengandung gangguan, baik karena kualitas kamera, kompresi, pencahayaan, maupun manipulasi yang disengaja.
+
+Salah satu ancaman yang penting diuji adalah serangan \textit{adversarial}. Serangan ini menambahkan perturbasi kecil pada citra masukan sehingga mata manusia masih melihat gambar yang hampir sama, tetapi model dapat berubah prediksi secara drastis. Luo dkk. \cite{luo2021} menunjukkan bahwa sistem identifikasi penyakit tanaman berbasis \textit{deep learning} dapat rentan terhadap serangan semacam ini. You dkk. \cite{you2023} juga memperlihatkan bahwa klasifikasi penyakit tanaman perlu dievaluasi dari sisi ketahanan, bukan hanya akurasi.
+
+Penelitian ini berfokus pada pertanyaan sederhana tetapi krusial: seberapa mudah model diagnosis penyakit tanaman tertipu oleh perturbasi kecil? Untuk menjawabnya, penelitian mengevaluasi performa MobileNetV2 pada data bersih, data \textit{adversarial}, dan skenario pertahanan sederhana. Dua metode serangan yang digunakan adalah \textit{Fast Gradient Sign Method} (FGSM) dan \textit{Projected Gradient Descent} (PGD). Keduanya dipilih karena umum digunakan dalam evaluasi \textit{white-box attack}, yaitu skenario ketika penyerang diasumsikan mengetahui parameter dan gradien model \cite{villegas2024}.
+
+\subsection{Rumusan Masalah}
+
+Rumusan masalah dalam penelitian ini adalah sebagai berikut:
+\begin{enumerate}
+    \item Bagaimana performa model CNN berbasis \textit{transfer learning} pada klasifikasi penyakit tanaman menggunakan citra daun PlantVillage?
+    \item Seberapa besar penurunan akurasi model setelah citra masukan diberi perturbasi FGSM dan PGD?
+    \item Bagaimana pengaruh FGSM \textit{adversarial training} terhadap akurasi bersih dan ketahanan model?
+\end{enumerate}
+
+\subsection{Tujuan Penelitian}
+
+Tujuan penelitian ini adalah:
+\begin{enumerate}
+    \item Mengimplementasikan alur eksperimen klasifikasi penyakit tanaman berbasis citra daun.
+    \item Mengevaluasi ketahanan model terhadap serangan \textit{white-box} FGSM dan PGD.
+    \item Menyajikan analisis kuantitatif melalui akurasi data bersih, akurasi adversarial, macro-F1, \textit{Attack Success Rate}, dan perbandingan model sebelum serta sesudah pertahanan.
+\end{enumerate}
+
+\section{BAB II. Tinjauan Pustaka}
+
+\subsection{Diagnosis Penyakit Tanaman Berbasis Citra}
+
+Diagnosis penyakit tanaman berbasis citra bertujuan mengenali kondisi daun berdasarkan pola visual. Gejala seperti bercak cokelat, perubahan warna, jamur, atau kerusakan tepi daun dapat menjadi fitur penting bagi model klasifikasi. Dataset PlantVillage banyak digunakan karena menyediakan citra daun sehat dan sakit dari berbagai tanaman dalam kondisi terkontrol \cite{hughes2015}. Walaupun dataset ini tidak sepenuhnya mewakili kondisi lapangan yang kompleks, PlantVillage tetap berguna sebagai dasar eksperimen karena labelnya jelas, jumlah kelasnya besar, dan mudah dibandingkan dengan penelitian lain.
+
+Mohanty dkk. \cite{mohanty2016} memperlihatkan bahwa CNN dapat digunakan untuk mendeteksi penyakit tanaman dari citra daun. Setelah itu, penelitian berkembang ke arah arsitektur yang lebih efisien, \textit{transfer learning}, dan penerapan pada skenario pertanian berkelanjutan \cite{shafik2024}. Ulasan terbaru oleh Wang dkk. \cite{wang2025} juga menegaskan bahwa \textit{deep learning} semakin luas digunakan untuk deteksi penyakit dan hama tanaman.
+
+\subsection{Convolutional Neural Network dan Transfer Learning}
+
+CNN bekerja dengan mengekstraksi fitur visual secara bertahap dari citra. Lapisan awal biasanya menangkap tepi dan tekstur sederhana, sedangkan lapisan lebih dalam menangkap pola yang lebih kompleks. Dalam penelitian ini, model utama yang digunakan adalah MobileNetV2 karena relatif ringan, cocok untuk perangkat dengan memori GPU terbatas, dan sering digunakan sebagai model pralatih untuk tugas klasifikasi citra.
+
+\textit{Transfer learning} membantu proses pelatihan ketika dataset eksperimen terbatas atau sumber daya komputasi tidak terlalu besar. Model pralatih pada ImageNet digunakan sebagai ekstraktor fitur, kemudian bagian klasifikasi akhir disesuaikan dengan jumlah kelas PlantVillage. Pendekatan ini lazim digunakan karena lebih ringan dibandingkan melatih semua parameter dari awal \cite{agronomy2022}.
+
+\subsection{Serangan Adversarial}
+
+Serangan \textit{adversarial} adalah manipulasi kecil terhadap input yang bertujuan mengubah prediksi model. Dalam konteks diagnosis penyakit tanaman, dampaknya tidak bisa dianggap kecil. Jika citra daun sakit berubah prediksi menjadi sehat, sistem dapat memberi saran yang keliru. Jika citra sehat diprediksi sakit, sistem juga dapat memicu tindakan penanganan yang tidak perlu.
+
+FGSM menghasilkan perturbasi satu langkah berdasarkan tanda gradien fungsi rugi terhadap input. Secara umum, citra adversarial dapat dituliskan sebagai:
+
+\begin{equation}
+x_{adv} = x + \epsilon \cdot sign(\nabla_x J(\theta, x, y))
+\end{equation}
+
+di mana $x$ adalah citra asli, $y$ label aktual, $J$ fungsi rugi, $\theta$ parameter model, dan $\epsilon$ batas besar perturbasi.
+
+PGD dapat dipandang sebagai versi iteratif dari FGSM. Perturbasi diberikan beberapa kali dengan proyeksi kembali ke ruang perturbasi yang diizinkan:
+
+\begin{equation}
+x_{t+1} = \Pi_{x+\mathcal{S}}(x_t + \alpha \cdot sign(\nabla_x J(\theta, x_t, y)))
+\end{equation}
+
+PGD umumnya lebih kuat karena melakukan pencarian bertahap di sekitar citra asli \cite{villegas2024}.
+
+\subsection{Penelitian Terkait}
+
+Luo dkk. \cite{luo2021} meneliti serangan dan deteksi adversarial pada identifikasi penyakit tanaman berbasis \textit{deep learning}. Penelitian tersebut menunjukkan bahwa model yang tampak akurat tetap dapat mengalami penurunan performa ketika diberi input adversarial. You dkk. \cite{you2023} mengembangkan pendekatan SimAM-EfficientNet dan GP-MI-FGSM untuk klasifikasi penyakit tanaman sekaligus pengujian serangan. Yang dkk. \cite{yang2023} membahas pelatihan adversarial untuk prediksi kepadatan penyakit jagung, sehingga memperkuat argumen bahwa aspek robustness mulai menjadi perhatian penting di domain pertanian.
+
+Echim dkk. \cite{echim2024} menghubungkan klasifikasi penyakit daun dengan \textit{adversarial training}, \textit{knowledge distillation}, dan aspek keterjelasan model. Sementara itu, Villegas-Ch dkk. \cite{villegas2024} membandingkan robustness model terhadap FGSM, PGD, dan CW pada konteks evaluasi model \textit{deep learning}. Berdasarkan studi tersebut, penelitian ini mengambil posisi sebagai eksperimen terarah untuk melihat kerentanan model diagnosis penyakit tanaman pada dataset PlantVillage penuh.
+
+\section{BAB III. Metodologi Penelitian}
+
+\subsection{Jenis dan Alur Penelitian}
+
+Penelitian ini menggunakan pendekatan eksperimen kuantitatif. Model dilatih dan diuji pada citra daun, kemudian performanya dibandingkan sebelum dan sesudah serangan adversarial. Alur penelitian ditunjukkan pada Gambar \ref{fig:method_flow}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{method_flowchart.png}
+    \caption{Alur metode eksperimen adversarial pada diagnosis penyakit tanaman.}
+    \label{fig:method_flow}
+\end{figure}
+
+\subsection{Dataset}
+
+Dataset yang digunakan adalah PlantVillage. Dataset penuh yang berhasil diunduh dan dihitung dalam penelitian ini berisi 54.305 citra dari 38 kelas setelah kelas \textit{Background without leaves} tidak digunakan. Pembagian data dilakukan secara \textit{stratified} dengan komposisi 70\% data latih, 15\% validasi, dan 15\% uji. Dengan pembagian tersebut, jumlah data latih adalah 38.013 citra, validasi 8.146 citra, dan uji 8.146 citra. Distribusi kelas dataset penuh disajikan pada Gambar \ref{fig:full_distribution}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{full_class_distribution.png}
+    \caption{Distribusi kelas pada dataset PlantVillage penuh.}
+    \label{fig:full_distribution}
+\end{figure}
+
+Seluruh evaluasi serangan dilakukan pada data uji penuh, bukan pada subset kecil. Hal ini dipilih agar hasil akurasi adversarial dan \textit{Attack Success Rate} lebih stabil serta tidak terlalu dipengaruhi oleh sampel yang sangat terbatas.
+
+\subsection{Preprocessing dan Model}
+
+Seluruh citra diubah ukurannya menjadi $224 \times 224$ piksel dengan tiga kanal RGB. Nilai piksel dinormalisasi ke rentang 0 sampai 1 sebelum masuk ke pipeline model. Arsitektur yang digunakan adalah MobileNetV2 dengan bobot awal ImageNet. Bagian klasifikasi akhir diganti dengan \textit{dense layer} berjumlah 38 neuron sesuai jumlah kelas PlantVillage.
+
+Parameter eksperimen utama adalah sebagai berikut:
+\begin{itemize}
+    \item Ukuran citra: $224 \times 224$ piksel.
+    \item Batch size: 16.
+    \item Optimizer: Adam dengan learning rate $10^{-3}$ pada tahap klasifikasi awal dan $10^{-5}$ pada tahap \textit{fine-tuning}.
+    \item Pelatihan: 10 epoch tahap awal dan maksimum 40 epoch \textit{fine-tuning} dengan \textit{early stopping}.
+    \item Lingkungan komputasi: TensorFlow 2.16.1 pada WSL2 dengan GPU NVIDIA RTX 3050 Laptop.
+    \item Seed: 42 untuk menjaga pembagian data dan sampling tetap konsisten.
+\end{itemize}
+
+\subsection{Skenario Serangan}
+
+Penelitian ini menggunakan serangan \textit{white-box}, sehingga gradien model terhadap input dapat digunakan untuk membentuk perturbasi. FGSM dan PGD diuji pada epsilon $1/255$, $2/255$, $4/255$, dan $8/255$. PGD menggunakan 10 langkah iterasi dengan step size $\epsilon/4$. Nilai epsilon dipilih kecil agar perturbasi tetap berada pada skala piksel yang halus. Selain itu, penelitian ini menguji FGSM \textit{adversarial training} pada MobileNetV2. Model pertahanan dimulai dari bobot baseline terbaik, lalu dilatih ulang menggunakan gabungan sinyal data bersih dan data FGSM pada epsilon $2/255$ dengan \textit{early stopping}.
+
+\subsection{Metrik Evaluasi}
+
+Metrik yang digunakan adalah akurasi data bersih, macro-F1, akurasi adversarial, dan \textit{Attack Success Rate} (ASR). ASR dihitung berdasarkan proporsi sampel yang awalnya diprediksi benar pada data bersih, tetapi berubah menjadi salah setelah diserang:
+
+\begin{equation}
+ASR = \frac{\text{jumlah prediksi benar yang berubah menjadi salah setelah serangan}}{\text{jumlah prediksi benar pada data bersih}}
+\end{equation}
+
+Metrik ini dipilih karena mampu menunjukkan tingkat keberhasilan serangan secara lebih spesifik daripada hanya melihat penurunan akurasi.
+
+\section{BAB IV. Hasil dan Pembahasan}
+
+\subsection{Hasil Klasifikasi pada Data Bersih}
+
+Tabel \ref{tab:clean_result} menunjukkan performa MobileNetV2 pada data uji bersih. Pada 8.146 citra uji, baseline MobileNetV2 mencapai akurasi 96,35\% dan macro-F1 95,62\%. Setelah dilakukan FGSM \textit{adversarial training}, akurasi bersih model tetap sangat dekat dengan baseline, yaitu 96,32\%, dengan macro-F1 95,25\%. Hasil ini menunjukkan bahwa model sudah belajar pola visual PlantVillage dengan cukup kuat sebelum diuji menggunakan serangan.
+
+\begin{table}[H]
+\centering
+\caption{Performa MobileNetV2 pada data bersih PlantVillage penuh.}
+\label{tab:clean_result}
+\begin{tabular}{lcc}
+\toprule
+Skenario & Akurasi Bersih & Macro-F1 \\
+\midrule
+MobileNetV2 baseline & 96,35\% & 95,62\% \\
+MobileNetV2 FGSM defense & 96,32\% & 95,25\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.78\textwidth]{final_clean_accuracy_by_model.png}
+    \caption{Performa data bersih pada baseline dan model dengan FGSM \textit{adversarial training}.}
+    \label{fig:clean_accuracy}
+\end{figure}
+
+Nilai akurasi bersih di atas 96\% penting untuk interpretasi hasil serangan. Dengan baseline yang sudah tinggi, penurunan performa pada data adversarial tidak dapat dijelaskan sebagai akibat model belum belajar, melainkan sebagai indikasi bahwa perturbasi kecil memang memengaruhi batas keputusan model.
+
+\subsection{Hasil Serangan FGSM dan PGD}
+
+Setelah diberi serangan FGSM dan PGD, akurasi MobileNetV2 turun cukup besar. Pada FGSM, akurasi adversarial berada pada kisaran 49,95--50,85\%. Pada PGD, akurasi adversarial lebih rendah, yaitu sekitar 46,56--46,64\%. Ringkasan hasil ditampilkan pada Tabel \ref{tab:mobile_attack}.
+
+\begin{table}[H]
+\centering
+\caption{Hasil serangan FGSM dan PGD pada MobileNetV2.}
+\label{tab:mobile_attack}
+\begin{tabular}{lccc}
+\toprule
+Metode & Epsilon & Akurasi Adversarial & ASR \\
+\midrule
+FGSM & $1/255$ & 50,85\% & 47,23\% \\
+FGSM & $2/255$ & 50,14\% & 47,97\% \\
+FGSM & $4/255$ & 49,95\% & 48,16\% \\
+FGSM & $8/255$ & 50,64\% & 47,45\% \\
+PGD & $1/255$ & 46,62\% & 51,61\% \\
+PGD & $2/255$ & 46,56\% & 51,68\% \\
+PGD & $4/255$ & 46,61\% & 51,62\% \\
+PGD & $8/255$ & 46,64\% & 51,60\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{final_mobilenet_fgsm_pgd_adversarial_accuracy.png}
+    \caption{Perbandingan akurasi adversarial FGSM dan PGD pada MobileNetV2 baseline dan model pertahanan.}
+    \label{fig:mobile_adv_acc}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{final_mobilenet_fgsm_pgd_asr.png}
+    \caption{Perbandingan ASR FGSM dan PGD pada MobileNetV2 baseline dan model pertahanan.}
+    \label{fig:mobile_asr}
+\end{figure}
+
+PGD tampak lebih kuat dibanding FGSM karena ASR-nya konsisten berada di sekitar 51,6\%. Hal ini masuk akal karena PGD melakukan pembaruan perturbasi secara iteratif. Dengan kata lain, walaupun perturbasi tetap kecil, pencarian arah gangguan dilakukan lebih agresif. Pada konteks diagnosis penyakit tanaman, kondisi ini cukup mengkhawatirkan karena citra yang secara visual masih tampak seperti daun yang sama dapat menghasilkan label yang berbeda.
+
+\subsection{Hasil Adversarial Training}
+
+FGSM \textit{adversarial training} diuji sebagai pertahanan awal. Model pertahanan dimulai dari bobot baseline terbaik, kemudian dilatih menggunakan data bersih dan citra FGSM. Tabel \ref{tab:defense_result} menunjukkan bahwa pertahanan ini mampu menjaga akurasi bersih tetap tinggi, tetapi belum memberikan peningkatan robustness yang jelas. Pada epsilon $8/255$, akurasi adversarial FGSM berubah dari 50,64\% menjadi 48,58\%, sedangkan akurasi adversarial PGD berubah dari 46,64\% menjadi 43,52\%.
+
+\begin{table}[H]
+\centering
+\caption{Perbandingan baseline dan FGSM defense pada epsilon $8/255$.}
+\label{tab:defense_result}
+\begin{tabular}{lccc}
+\toprule
+Skenario & Serangan & Akurasi Adversarial & ASR \\
+\midrule
+Baseline & FGSM & 50,64\% & 47,45\% \\
+Baseline & PGD & 46,64\% & 51,60\% \\
+FGSM defense & FGSM & 48,58\% & 49,62\% \\
+FGSM defense & PGD & 43,52\% & 54,82\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{final_baseline_defense_epsilon_8_comparison.png}
+    \caption{Perbandingan baseline dan FGSM defense pada epsilon $8/255$.}
+    \label{fig:defense_comparison}
+\end{figure}
+
+Hasil pertahanan ini memberi catatan penting: \textit{adversarial training} tidak otomatis berhasil hanya karena model dilatih dengan data adversarial. Dalam eksperimen ini, pertahanan berbasis FGSM belum cukup kuat untuk menghadapi PGD. Kemungkinan penyebabnya adalah bentuk perturbasi yang dipakai saat pelatihan masih terlalu sederhana, sementara PGD mengeksplorasi ruang gangguan secara iteratif.
+
+\subsection{Confusion Matrix dan Kerentanan Kelas}
+
+Gambar \ref{fig:confusion_matrix} menyajikan \textit{confusion matrix} MobileNetV2 pada data bersih. Secara umum, diagonal utama terlihat dominan, sesuai dengan akurasi bersih yang tinggi. Namun, beberapa kelas masih mengalami kesalahan prediksi, terutama pada kelompok tanaman tomat yang memiliki gejala bercak dan perubahan warna yang mirip.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{final_confusion_matrix_best_model.png}
+    \caption{\textit{Confusion matrix} ternormalisasi MobileNetV2 pada data bersih.}
+    \label{fig:confusion_matrix}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{final_top_vulnerable_classes_pgd_8.png}
+    \caption{Sepuluh kelas paling rentan pada PGD epsilon $8/255$.}
+    \label{fig:top_vulnerable}
+\end{figure}
+
+Analisis kelas menunjukkan bahwa beberapa kelas tomat menjadi kelompok paling rentan. Pada PGD epsilon $8/255$, kelas \textit{Tomato Target Spot} dan \textit{Tomato Tomato mosaic virus} memiliki ASR kelas 100\%. Kelas \textit{Tomato Bacterial spot}, \textit{Tomato Early blight}, dan \textit{Tomato Septoria leaf spot} juga memiliki ASR di atas 98\%. Pola ini dapat dikaitkan dengan kemiripan visual antarpenyakit tomat, misalnya bercak kecil, perubahan warna, dan tekstur daun yang saling tumpang tindih.
+
+\subsection{Pembahasan}
+
+Temuan utama penelitian ini adalah bahwa akurasi bersih belum cukup untuk menyatakan model diagnosis tanaman aman. MobileNetV2 memperoleh akurasi bersih 96,35\%, tetapi akurasi adversarial turun ke sekitar 50\% pada FGSM dan 46\% pada PGD. Artinya, hampir separuh keputusan benar model dapat diganggu oleh perturbasi kecil yang masih berada pada skala piksel rendah.
+
+Hasil ini sejalan dengan Luo dkk. \cite{luo2021} dan You dkk. \cite{you2023}, yang menekankan bahwa model diagnosis penyakit tanaman rentan terhadap serangan adversarial. Dengan demikian, evaluasi sistem pertanian cerdas perlu memasukkan uji robustness sebagai bagian dari proses validasi. Jika sistem hanya diuji pada data normal, pengembang bisa terlalu cepat menyimpulkan bahwa model sudah siap digunakan.
+
+Ada dua implikasi praktis dari hasil ini. Pertama, sistem diagnosis penyakit tanaman sebaiknya tidak langsung memberikan keputusan tunggal tanpa mekanisme verifikasi, terutama untuk kasus yang berisiko tinggi. Kedua, pertahanan perlu dirancang lebih kuat daripada sekadar FGSM \textit{adversarial training} sederhana. Pilihan yang lebih layak untuk penelitian lanjutan meliputi PGD \textit{adversarial training}, augmentasi lapangan, deteksi input anomali, \textit{confidence calibration}, atau gabungan model dengan validasi pakar.
+
+\subsection{Keterbatasan Eksperimen}
+
+Eksperimen ini memiliki keterbatasan yang perlu dicatat. Pertama, analisis utama menggunakan satu arsitektur, yaitu MobileNetV2, sehingga hasil belum dapat digeneralisasi ke semua keluarga CNN. Kedua, PlantVillage merupakan dataset terkontrol; performa pada citra lapangan dengan latar belakang kompleks, pencahayaan tidak stabil, dan variasi perangkat kamera masih perlu diuji. Ketiga, metode pertahanan yang digunakan masih berupa FGSM \textit{adversarial training}; pertahanan yang lebih kuat seperti PGD \textit{adversarial training} membutuhkan biaya komputasi lebih besar.
+
+Walaupun begitu, hasil serangan tetap relevan karena evaluasi dilakukan pada data uji penuh sebanyak 8.146 citra. Seluruh hasil eksperimen disimpan dalam bentuk CSV dan JSON agar dapat direplikasi atau dilanjutkan dengan konfigurasi yang lebih besar.
+
+\section{BAB V. Kesimpulan}
+
+Penelitian ini menunjukkan bahwa MobileNetV2 berbasis \textit{transfer learning} dapat mencapai performa tinggi pada diagnosis penyakit tanaman menggunakan PlantVillage penuh, yaitu akurasi bersih 96,35\% dan macro-F1 95,62\%. Namun, performa tersebut turun ketika model menerima citra adversarial. Pada FGSM, akurasi adversarial berada pada kisaran 49,95--50,85\%, sedangkan pada PGD berada pada kisaran 46,56--46,64\%. Dengan demikian, sistem diagnosis penyakit tanaman berbasis citra sebaiknya tidak hanya dievaluasi menggunakan akurasi data bersih, tetapi juga diuji terhadap serangan adversarial.
+
+FGSM \textit{adversarial training} yang diuji dalam penelitian ini mampu mempertahankan akurasi bersih sebesar 96,32\%, tetapi belum meningkatkan robustness terhadap PGD. Penelitian lanjutan dapat memperluas eksperimen ke arsitektur lain, dataset lapangan, PGD \textit{adversarial training}, dan mekanisme deteksi input adversarial.
+
+\begin{thebibliography}{10}
+
+\bibitem{luo2021}
+Luo, Z.; Li, Q.; Zheng, J. A Study of Adversarial Attacks and Detection on Deep Learning-Based Plant Disease Identification. \textit{Applied Sciences} \textbf{2021}, \textit{11}(4), 1878. https://doi.org/10.3390/app11041878
+
+\bibitem{you2023}
+You, H.; Lu, Y.; Tang, H. Plant Disease Classification and Adversarial Attack Using SimAM-EfficientNet and GP-MI-FGSM. \textit{Sustainability} \textbf{2023}, \textit{15}(2), 1233. https://doi.org/10.3390/su15021233
+
+\bibitem{villegas2024}
+Villegas-Ch, W.; Jaramillo-Alcazar, A.; Lujan-Mora, S. Evaluating the Robustness of Deep Learning Models against Adversarial Attacks: An Analysis with FGSM, PGD and CW. \textit{Big Data and Cognitive Computing} \textbf{2024}, \textit{8}(1), 8. https://doi.org/10.3390/bdcc8010008
+
+\bibitem{yang2023}
+Yang, W.; Shen, P.; Ye, Z.; Zhu, Z. Adversarial Training Collaborating Multi-Path Context Feature Aggregation Network for Maize Disease Density Prediction. \textit{Processes} \textbf{2023}, \textit{11}(4), 1132. https://doi.org/10.3390/pr11041132
+
+\bibitem{echim2024}
+Echim, S.-V.; Taiatu, I.-M.; Cercel, D.-C.; Pop, F. Explainability-Driven Leaf Disease Classification Using Adversarial Training and Knowledge Distillation. In \textit{Proceedings of the 16th International Conference on Agents and Artificial Intelligence}; 2024; pp. 787--795. https://doi.org/10.5220/0012392900003636
+
+\bibitem{wang2025}
+Wang, S.; Xu, D.; Liang, H.; Bai, Y.; Peng, Y.; Zhang, Z.; Zhang, Y. Advances in Deep Learning Applications for Plant Disease and Pest Detection: A Review. \textit{Remote Sensing} \textbf{2025}, \textit{17}(4), 698. https://doi.org/10.3390/rs17040698
+
+\bibitem{shafik2024}
+Shafik, W.; Tufail, A.; De Silva Liyanage, C.; Apong, R.A.A.H.M.; Khedher, K.M.; Mehmood, R.M. Using Transfer Learning-Based Plant Disease Classification and Detection for Sustainable Agriculture. \textit{BMC Plant Biology} \textbf{2024}, \textit{24}, 136. https://doi.org/10.1186/s12870-024-04825-y
+
+\bibitem{agronomy2022}
+J., A.; Eunice, J.; Popescu, D.E.; Chowdary, M.K.; Hemanth, J. Deep Learning-Based Leaf Disease Detection in Crops Using Images for Agricultural Applications. \textit{Agronomy} \textbf{2022}, \textit{12}(10), 2395. https://doi.org/10.3390/agronomy12102395
+
+\bibitem{mohanty2016}
+Mohanty, S.P.; Hughes, D.P.; Salathe, M. Using Deep Learning for Image-Based Plant Disease Detection. \textit{Frontiers in Plant Science} \textbf{2016}, \textit{7}, 1419. https://doi.org/10.3389/fpls.2016.01419
+
+\bibitem{hughes2015}
+Hughes, D.P.; Salathe, M. An Open Access Repository of Images on Plant Health to Enable the Development of Mobile Disease Diagnostics Through Machine Learning and Crowdsourcing. \textit{arXiv} \textbf{2015}, arXiv:1511.08060.
+
+\end{thebibliography}
+
+\end{document}

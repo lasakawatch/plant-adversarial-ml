@@ -1,0 +1,50 @@
+﻿{
+    "dataset_dir":  "/home/naufal/plant_adv_data/Plant_leave_diseases_dataset_without_augmentation",
+    "images":  54305,
+    "classes":  38,
+    "split":  {
+                  "train":  38013,
+                  "validation":  8146,
+                  "test":  8146,
+                  "attack":  8146
+              },
+    "max_per_class":  null,
+    "baseline":  {
+                     "model":  "MobileNetV2",
+                     "head_epochs_requested":  10,
+                     "fine_tune_epochs_requested":  40,
+                     "early_stopped_after_fine_tune_epoch":  13,
+                     "clean_accuracy":  0.96354038792045171,
+                     "macro_f1":  0.95621324093644311,
+                     "training_seconds":  922.96739554405212
+                 },
+    "attacks":  {
+                    "methods":  [
+                                    "FGSM",
+                                    "PGD"
+                                ],
+                    "epsilons":  [
+                                     "1/255",
+                                     "2/255",
+                                     "4/255",
+                                     "8/255"
+                                 ],
+                    "pgd_steps":  10,
+                    "attack_samples":  8146
+                },
+    "defense":  {
+                    "model":  "MobileNetV2_FGSMDefense",
+                    "initialized_from_baseline":  true,
+                    "epochs_requested":  20,
+                    "early_stopped_after_epoch":  7,
+                    "best_validation_accuracy":  0.96476799249649048,
+                    "clean_accuracy":  0.96317210901055728,
+                    "macro_f1":  0.95249995854151381
+                },
+    "tensorflow_version":  "2.16.1",
+    "gpus":  [
+                 "/physical_device:GPU:0"
+             ],
+    "seed":  42,
+    "generated_at":  "2026-05-12"
+}
